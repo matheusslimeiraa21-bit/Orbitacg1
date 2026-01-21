@@ -1,0 +1,99 @@
+
+import React, { useState, useRef, useEffect } from 'react';
+import { Send, Sparkles, Loader2 } from 'lucide-react';
+import { getJewelryAdvice } from '../services/geminiService';
+import { ChatMessage } from '../types';
+
+const ChatAIView: React.FC = () => {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { id: '1', role: 'model', text: 'Bom dia. Como posso auxiliar na sua escolha ÓRBITA hoje?', timestamp: Date.now() }
+  ]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isLoading]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+
+    const userMsg: ChatMessage = {
+      id: Date.now().toString(), role: 'user', text: input, timestamp: Date.now()
+    };
+
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const response = await getJewelryAdvice(input);
+      const modelMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(), role: 'model', text: response || 'Lamentamos, mas não pudemos processar sua solicitação no momento.', timestamp: Date.now()
+      };
+      setMessages(prev => [...prev, modelMsg]);
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(), role: 'model', text: 'Conexão interrompida.', timestamp: Date.now()
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-white animate-in fade-in duration-700">
+      <div className="p-8 pb-4 text-center space-y-1">
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.4em] text-stone-900">Concierge Digital</h3>
+        <p className="text-[8px] text-stone-300 uppercase tracking-[0.2em]">Consultoria de Estilo Privada</p>
+      </div>
+
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 py-6 space-y-10 no-scrollbar">
+        {messages.map((msg) => (
+          <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[85%] space-y-2`}>
+              <div className={`text-[8px] uppercase tracking-widest font-bold ${msg.role === 'user' ? 'text-right text-stone-300' : 'text-stone-900 flex items-center gap-1'}`}>
+                {msg.role === 'user' ? 'Você' : <><Sparkles size={8} /> Órbita</>}
+              </div>
+              <div className={`text-sm font-light leading-relaxed ${msg.role === 'user' ? 'text-stone-500 italic' : 'text-stone-900 font-display'}`}>
+                {msg.text}
+              </div>
+            </div>
+          </div>
+        ))}
+        {isLoading && (
+          <div className="flex justify-start">
+            <div className="flex items-center gap-2 opacity-40">
+              <Loader2 className="animate-spin" size={12} strokeWidth={1} />
+              <span className="text-[9px] uppercase tracking-widest italic">Curadoria...</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="p-8 pt-4">
+        <div className="flex items-center gap-4 border-b border-stone-100 pb-2 focus-within:border-stone-900 transition-all duration-500">
+          <input 
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder="Descreva seu estilo..."
+            className="flex-1 bg-transparent border-none focus:outline-none text-xs font-light py-2 placeholder:text-stone-200"
+          />
+          <button 
+            onClick={handleSend}
+            disabled={!input.trim() || isLoading}
+            className={`transition-all duration-700 ${input.trim() && !isLoading ? 'text-stone-900' : 'text-stone-100'}`}
+          >
+            <Send size={16} strokeWidth={1} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ChatAIView;

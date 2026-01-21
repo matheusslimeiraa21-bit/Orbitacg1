@@ -1,0 +1,7 @@
+{
+  "name": "ÓRBITABR1 Pratas",
+  "description": "Especialista em joias de Prata 625. Catálogo exclusivo, dicas de conservação e atendimento personalizado.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
